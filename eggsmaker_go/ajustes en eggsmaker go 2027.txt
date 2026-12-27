@@ -20,16 +20,20 @@ el color de fondo de la salida de terminal debe ser color negro
 
 la version de eggsmaker go sera v2027.1.1
 
-errores: con la version nueva
+******************************************************************************************************************************************
+por ahora eggsmaker go funciona ok.
 
-── Preparar y generar ISO ──
-$ pkexec /bin/bash -lc '/usr/sbin/eggs' destroy && '/usr/sbin/eggs' tools clean && '/usr/sbin/eggs' produce
-==> Safely unmounting filesystems under /home/eggs (Eternit)...
-==> Nest /home/eggs is already empty.
-==> Nest cleared. System clean.
-==> Starting deep system cleanup (Bleach)...
-==> System cleaned: your next ISO will be more compact.
-Missing packages detected (pacman): syslinux
-Install them automatically now? [Y/n]: Produce error: non-interactive input: pass the -y flag to authorize automatic installation of [syslinux]
-[ERROR] Proceso finalizado: exit status 1
+nuevo modulo: configcleaner
 
+Motivo : una instalacion en un equipo a traves del tiempo acumula carpetas ocultas o no de aplicaciones que alguna vez se instalaron y luego se desinstalaron
+pero quedaron las carpetas que ocupan espacio y a veces alguna confusion.
+la idea de crear este modulo para eliminar (a decision del usuario) de una lista que se busca en el sistema a traves de configcleaner.
+estas carpetas (a nivel usuario) estan en .config,dentro de la carpeta .var donde estan las aplicaciones flatpak y en /home/usuario mayormente.
+el modulos al ejecutarse generara un listado ordenado por tamaño de mayor a menor, mostrara ubicacion y como fecha de antiguedad mayor a 180 dias (por seguridad).
+verificar si las aplicaciones vinculadas a las cerpatas estan instaladas.si no lo estan mostrarlas en el listado tambien.
+la sumatoria de las carpetas mostraran la cantidad de espacio ahorrado.
+tambien podria mostrar archivos dentro de las carpetas de home/usuario con el criterio de antiguedad de 180 dias comentado anteriormente.
+podria incorporarse dentro de las funciones de gestion de paquetes , apareciendo como configcleaner.
+Mi isea seria que aparezca una ventana emergente con las opciones seleccionar todo, deseleccionar todo, un casillero para marcar lo que se quiere eliminar
+el boton de proceder, el boton de cancelar y como dije anteriormente espacio recuperado.
+acepto sugerencias.

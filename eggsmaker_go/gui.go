@@ -576,6 +576,7 @@ func (s *AppState) showPackageManager() {
 	aurRemove := widget.NewButton(tr(s.Language, "4. Desinstalar paquetes AUR"), func() { s.chooseRemovalList("lista-aur.txt", tr(s.Language, "Paquetes AUR"), false) })
 	chaoticRemove := widget.NewButton(tr(s.Language, "Desinstalar paquetes Chaotic-AUR"), func() { s.chooseRemovalList("lista-chaotic-aur.txt", tr(s.Language, "Paquetes Chaotic-AUR"), false) })
 	flatpakRemove := widget.NewButton(tr(s.Language, "5. Desinstalar Flatpaks"), func() { s.chooseRemovalList("lista-flatpak.txt", tr(s.Language, "Aplicaciones Flatpak"), true) })
+	configCleaner := widget.NewButton(tr(s.Language, "ConfigCleaner"), func() { s.showConfigCleaner() })
 	clearLists := widget.NewButton(tr(s.Language, "Vaciar listas guardadas"), func() {
 		s.showConfirmNoDefault(tr(s.Language, "Vaciar listas"), tr(s.Language, "Se eliminarán únicamente los archivos de listas de paquetes de Eggsmaker. ¿Continuar?"), func(ok bool) {
 			if !ok {
@@ -595,7 +596,7 @@ func (s *AppState) showPackageManager() {
 			_ = exec.Command("xdg-open", s.TargetDir).Start()
 		}
 	})
-	content := container.NewVBox(label, collect, install, aurInstall, chaoticInstall, flatpakInstall, remove, aurRemove, chaoticRemove, flatpakRemove, clearLists, openDir,
+	content := container.NewVBox(label, collect, install, aurInstall, chaoticInstall, flatpakInstall, remove, aurRemove, chaoticRemove, flatpakRemove, configCleaner, clearLists, openDir,
 		widget.NewLabel(tr(s.Language, "La instalación/restauración requiere listas compatibles con la misma familia de distribución.")))
 	managerDialog := dialog.NewCustom(tr(s.Language, "Gestor de paquetes"), tr(s.Language, "Cerrar"), content, s.Window)
 	managerDialog.Resize(fyne.NewSize(760, 700))
