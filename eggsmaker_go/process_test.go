@@ -2,7 +2,10 @@ package main
 
 import (
 	"context"
+	"os"
 	"os/exec"
+	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -57,4 +60,48 @@ func TestLogViewAppendKeepsCursorAtEnd(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	t.Fatalf("log append left cursor at (%d, %d), want (2, 4)", console.CursorRow, console.CursorColumn)
+}
+
+func TestResolveEggsCommandPrefersNewCommand(t *testing.T) {
+	dir := t.TempDir()
+	eggs := filepath.Join(dir, "eggs")
+	script := "#!/bin/sh\nif [ \"$1\" = \"--help\" ]; then echo 'produce destroy'; fi\nif [ \"$1\" = \"produce\" ] || [ \"$1\" = \"destroy\" ]; then exit 0; fi\nexit 1\n"
+	if err := os.WriteFile(eggs, []byte(script), 0755); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := resolveEggsCommand(context.Background(), eggs, "produce", "remaster"); got != "produce" {
+		t.Fatalf("resolveEggsCommand(produce/remaster) = %q, want produce", got)
+	}
+	if got := resolveEggsCommand(context.Background(), eggs, "destroy", "kill"); got != "destroy" {
+		t.Fatalf("resolveEggsCommand(destroy/kill) = %q, want destroy", got)
+	}
+}
+
+func TestEggsBuildArguments(t *testing.T) {
+	if got := eggsBuildArguments("produce", false); !reflect.DeepEqual(got, []string{"produce", "-y"}) {
+		t.Fatalf("produce arguments = %v, want [produce -y]", got)
+	}
+	if got := eggsBuildArguments("produce", true); !reflect.DeepEqual(got, []string{"produce", "-y", "--clone"}) {
+		t.Fatalf("produce clone arguments = %v, want [produce -y --clone]", got)
+	}
+	if got := eggsBuildArguments("remaster", true); !reflect.DeepEqual(got, []string{"remaster", "--clone"}) {
+		t.Fatalf("legacy arguments = %v, want [remaster --clone]", got)
+	}
+}
+
+func TestResolveEggsCommandFallsBackToLegacyCommand(t *testing.T) {
+	dir := t.TempDir()
+	eggs := filepath.Join(dir, "eggs")
+	script := "#!/bin/sh\nif [ \"$1\" = \"--help\" ]; then echo 'remaster kill'; fi\nexit 1\n"
+	if err := os.WriteFile(eggs, []byte(script), 0755); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := resolveEggsCommand(context.Background(), eggs, "produce", "remaster"); got != "remaster" {
+		t.Fatalf("resolveEggsCommand(produce/remaster) = %q, want remaster", got)
+	}
+	if got := resolveEggsCommand(context.Background(), eggs, "destroy", "kill"); got != "kill" {
+		t.Fatalf("resolveEggsCommand(destroy/kill) = %q, want kill", got)
+	}
 }

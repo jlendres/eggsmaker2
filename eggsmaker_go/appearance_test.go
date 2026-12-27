@@ -17,6 +17,9 @@ func TestMain(m *testing.M) {
 }
 
 func TestDefaultAppearanceKeepsOriginalColors(t *testing.T) {
+	if got := defaultAppearance().ConsoleBackground; got != "#000000" {
+		t.Fatalf("default console background = %q, want #000000", got)
+	}
 	th := newEggsmakerTheme(defaultAppearance())
 	want := map[fyne.ThemeColorName]color.NRGBA{
 		theme.ColorNamePrimary:         {R: 255, G: 105, B: 0, A: 255},

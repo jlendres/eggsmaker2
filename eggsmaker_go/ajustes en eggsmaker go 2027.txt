@@ -1,0 +1,35 @@
+ajustes en eggsmaker go
+
+Penguins eggs sufrio algunos cambios:
+
+Mas alla de estos los comandos existentes deseo conservarlos
+pero la aplicacion debe operar de forma normal tanto con los nuevos comandos como los anteriore de forma tal que la aplicacion sea compatible en todos los casos.
+
+detalle:
+
+sudo eggs remaster pasa a ser sudo eggs produce
+sudo eggs remaster --clone pasa a ser sudo eggs produce --clone
+
+sudo eggs kill pasa a ser sudo eggs destroy
+
+recuerdo que los viejos comandos denben persistir para mantener compatibilidad.
+
+detalle adicional (menos importante)
+
+el color de fondo de la salida de terminal debe ser color negro
+
+la version de eggsmaker go sera v2027.1.1
+
+errores: con la version nueva
+
+── Preparar y generar ISO ──
+$ pkexec /bin/bash -lc '/usr/sbin/eggs' destroy && '/usr/sbin/eggs' tools clean && '/usr/sbin/eggs' produce
+==> Safely unmounting filesystems under /home/eggs (Eternit)...
+==> Nest /home/eggs is already empty.
+==> Nest cleared. System clean.
+==> Starting deep system cleanup (Bleach)...
+==> System cleaned: your next ISO will be more compact.
+Missing packages detected (pacman): syslinux
+Install them automatically now? [Y/n]: Produce error: non-interactive input: pass the -y flag to authorize automatic installation of [syslinux]
+[ERROR] Proceso finalizado: exit status 1
+

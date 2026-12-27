@@ -13,7 +13,7 @@ import (
 	"fyne.io/fyne/v2/app"
 )
 
-const AppVersion = "26.11.10"
+const AppVersion = "2027.1.1"
 
 type DistroFamily string
 

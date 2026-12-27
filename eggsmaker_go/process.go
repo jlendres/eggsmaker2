@@ -151,6 +151,51 @@ func (s *AppState) runInteractiveCommand(command, title string, elevate bool) er
 
 func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", "'\\''") + "'" }
 
+// resolveEggsCommand selects the command supported by the installed Penguins Eggs.
+// It prefers the new command name and falls back to the legacy name.
+func resolveEggsCommand(ctx context.Context, eggsBin, preferred, legacy string) string {
+	supports := func(command string) bool {
+		cmd := exec.CommandContext(ctx, eggsBin, "--help")
+		if out, _ := cmd.CombinedOutput(); len(out) > 0 {
+			help := strings.ToLower(string(out))
+			if strings.Contains(help, "\n"+command+" ") ||
+				strings.Contains(help, " "+command+" ") ||
+				strings.HasPrefix(help, command+" ") ||
+				strings.Contains(help, " "+command+"\n") {
+				return true
+			}
+		}
+
+		cmd = exec.CommandContext(ctx, eggsBin, command, "--help")
+		if err := cmd.Run(); err == nil {
+			return true
+		}
+		return false
+	}
+
+	if eggsBin == "" {
+		eggsBin = "eggs"
+	}
+	if supports(preferred) {
+		return preferred
+	}
+	if supports(legacy) {
+		return legacy
+	}
+	return preferred
+}
+
+func eggsBuildArguments(buildCommand string, clone bool) []string {
+	args := []string{buildCommand}
+	if buildCommand == "produce" {
+		args = append(args, "-y")
+	}
+	if clone {
+		args = append(args, "--clone")
+	}
+	return args
+}
+
 // userCommand ejecuta una tarea dentro del perfil del usuario de escritorio.
 func (s *AppState) userCommand(ctx context.Context, name string, args ...string) (*exec.Cmd, error) {
 	if os.Geteuid() == 0 && s.RealUser != "" && s.RealUser != "root" {

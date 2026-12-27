@@ -31,7 +31,7 @@ const (
 	prefAccentCustom         = "accent_custom"
 	prefAppBackground        = "app_background"
 	prefConsoleBackground    = "console_background"
-	defaultConsoleBackground = "#2a2a30"
+	defaultConsoleBackground = "#000000"
 )
 
 // Nombres de color propios del tema, usados por los widgets personalizados
@@ -128,12 +128,16 @@ func normalizeAppearance(a appearanceSettings) appearanceSettings {
 }
 
 func loadAppearance(p fyne.Preferences) appearanceSettings {
+	consoleBackground := p.StringWithFallback(prefConsoleBackground, defaultConsoleBackground)
+	if strings.EqualFold(consoleBackground, "#2a2a30") {
+		consoleBackground = defaultConsoleBackground
+	}
 	return normalizeAppearance(appearanceSettings{
 		Mode:              p.StringWithFallback(prefThemeMode, themeModeDefault),
 		Accent:            p.StringWithFallback(prefAccent, defaultAccentKey),
 		Custom:            p.StringWithFallback(prefAccentCustom, ""),
 		AppBackground:     p.StringWithFallback(prefAppBackground, ""),
-		ConsoleBackground: p.StringWithFallback(prefConsoleBackground, defaultConsoleBackground),
+		ConsoleBackground: consoleBackground,
 	})
 }
 

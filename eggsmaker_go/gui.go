@@ -255,18 +255,17 @@ func (s *AppState) generateISO(clone bool, progress *colorProgress, busy *widget
 		busy.Start()
 		label.SetText(tr(s.Language, "Generando ISO: progreso indeterminado; se muestran etapas y salida real."))
 	})
-	args := []string{"remaster"}
-	if clone {
-		args = append(args, "--clone")
-	}
 	eggsBin := s.EggsPath
 	if eggsBin == "" {
 		eggsBin = "eggs"
 	}
-	command := shellQuote(eggsBin) + " kill && " + shellQuote(eggsBin) + " tools clean && " + shellQuote(eggsBin) + " " + strings.Join(args, " ")
+	ctx := context.Background()
+	cleanupCommand := resolveEggsCommand(ctx, eggsBin, "destroy", "kill")
+	buildCommand := resolveEggsCommand(ctx, eggsBin, "produce", "remaster")
+	args := eggsBuildArguments(buildCommand, clone)
+	command := shellQuote(eggsBin) + " " + cleanupCommand + " && " + shellQuote(eggsBin) + " tools clean && " + shellQuote(eggsBin) + " " + strings.Join(args, " ")
 	startedAt := time.Now()
 	fyne.Do(func() { isoInfo.Text = tr(s.Language, "Generando ISO..."); isoInfo.Refresh() })
-	ctx := context.Background()
 	err := s.runLogged(ctx, "Preparar y generar ISO", "/bin/bash", "-lc", command)
 	fyne.Do(func() {
 		busy.Stop()
@@ -474,12 +473,18 @@ func formatBytes(n int64) string {
 }
 
 func (s *AppState) askCleanup() {
-	s.showConfirmNoDefault(tr(s.Language, "Limpieza"), tr(s.Language, "¿Deseás eliminar los archivos temporales de construcción con 'eggs kill'?"), func(ok bool) {
+	s.showConfirmNoDefault(tr(s.Language, "Limpieza"), tr(s.Language, "¿Deseás eliminar los archivos temporales de construcción con 'eggs destroy' (o 'eggs kill' en versiones anteriores)?"), func(ok bool) {
 		if !ok {
 			return
 		}
 		go func() {
-			err := s.runLogged(context.Background(), "Limpiar temporales", "eggs", "kill")
+			ctx := context.Background()
+			eggsBin := s.EggsPath
+			if eggsBin == "" {
+				eggsBin = "eggs"
+			}
+			cleanupCommand := resolveEggsCommand(ctx, eggsBin, "destroy", "kill")
+			err := s.runLogged(ctx, "Limpiar temporales", "eggs", cleanupCommand)
 			fyne.Do(func() {
 				if err != nil {
 					dialog.ShowError(err, s.Window)
