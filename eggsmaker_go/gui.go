@@ -143,6 +143,29 @@ func (s *AppState) buildMainContent(myApp fyne.App) fyne.CanvasObject {
 	btnConfig := newTaskButton(tr(s.Language, "Editar configuración de Penguins Eggs"), func() {
 		s.showEggsConfigDialog(nil)
 	})
+	if !s.ISOClone && !s.ISOSystem {
+		s.ISOSystem = true
+	}
+	skelSwitch := widget.NewCheck(tr(s.Language, "Skel"), func(checked bool) {
+		s.ISOSkel = checked
+	})
+	skelSwitch.SetChecked(s.ISOSkel)
+	var cloneSwitch *widget.Check
+	var systemSwitch *widget.Check
+	cloneSwitch = widget.NewCheck(tr(s.Language, "ISO clonada"), func(checked bool) {
+		s.setISOCloneSelection(checked)
+		if checked {
+			systemSwitch.SetChecked(false)
+		}
+	})
+	systemSwitch = widget.NewCheck(tr(s.Language, "ISO del sistema"), func(checked bool) {
+		s.setISOSystemSelection(checked)
+		if checked {
+			cloneSwitch.SetChecked(false)
+		}
+	})
+	cloneSwitch.SetChecked(s.ISOClone)
+	systemSwitch.SetChecked(s.ISOSystem)
 	btnClear := widget.NewButton(tr(s.Language, "Limpiar visor"), func() {
 		console.SetText("")
 		s.Log.cursorRow = 0
@@ -151,7 +174,13 @@ func (s *AppState) buildMainContent(myApp fyne.App) fyne.CanvasObject {
 	btnExit := widget.NewButton(tr(s.Language, "Salir"), func() { s.Window.Close() })
 
 	buttons := container.New(layout.NewGridLayout(2), btnISO, btnLive, btnPackages, btnConfig)
-	logHeader := container.NewBorder(nil, nil, widget.NewLabel(tr(s.Language, "Terminal / salida de procesos")), btnClear)
+	logHeader := container.NewBorder(
+		nil,
+		nil,
+		widget.NewLabel(tr(s.Language, "Terminal / salida de procesos")),
+		btnClear,
+		container.NewCenter(container.NewHBox(skelSwitch, cloneSwitch, systemSwitch)),
+	)
 	consoleFrame := canvas.NewRectangle(color.Transparent)
 	s.bindColor(colorNameAccentText, func(c color.Color) { consoleFrame.StrokeColor = c; consoleFrame.Refresh() })
 	consoleFrame.StrokeWidth = 1.5
@@ -213,38 +242,19 @@ func (s *AppState) startISOWorkflow(progress *colorProgress, busy *widget.Progre
 		dialog.ShowError(fmt.Errorf("Penguins Eggs no está instalado o no está en PATH"), s.Window)
 		return
 	}
-	s.showConfirmNoDefault(tr(s.Language, "Configuración de escritorio"), tr(s.Language, "¿Deseás copiar la configuración del escritorio con 'eggs tools skel'?"), func(skel bool) {
-		continueClone := func() {
-			s.showConfirmNoDefault(tr(s.Language, "Clonación"), tr(s.Language, "¿Deseás crear un clon del sistema (--clone)?"), func(clone bool) {
-				s.showConfirmNoDefault(tr(s.Language, "Confirmar generación"), tr(s.Language, "Se limpiarán los temporales de Eggs y se iniciará la creación de la ISO. ¿Continuar?"), func(ok bool) {
-					if ok {
-						go s.generateISO(clone, progress, busy, label, isoInfo, button)
-					}
-				})
-			})
-		}
-		askConfig := func() {
-			s.showConfirmNoDefault(tr(s.Language, "Configuración de Penguins Eggs"), tr(s.Language, "¿Deseás editar la configuración con 'eggs config'? Los cambios se guardan desde el propio asistente."), func(edit bool) {
-				if !edit {
-					continueClone()
-					return
-				}
-				s.showEggsConfigDialog(continueClone)
-			})
-		}
-		if skel {
-			go func() {
-				err := s.runLogged(context.Background(), "Copiar configuración de escritorio", "eggs", "tools", "skel")
-				if err != nil {
-					fyne.Do(func() { dialog.ShowError(err, s.Window) })
-					return
-				}
-				fyne.Do(func() { askConfig() })
-			}()
-		} else {
-			askConfig()
-		}
-	})
+	clone := s.ISOClone
+	if s.ISOSkel {
+		go func() {
+			err := s.runLogged(context.Background(), "Copiar configuración de escritorio", "eggs", "tools", "skel")
+			if err != nil {
+				fyne.Do(func() { dialog.ShowError(err, s.Window) })
+				return
+			}
+			s.generateISO(clone, progress, busy, label, isoInfo, button)
+		}()
+		return
+	}
+	go s.generateISO(clone, progress, busy, label, isoInfo, button)
 }
 
 func (s *AppState) generateISO(clone bool, progress *colorProgress, busy *widget.ProgressBarInfinite, label *widget.Label, isoInfo *canvas.Text, button *taskButton) {

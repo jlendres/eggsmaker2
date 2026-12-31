@@ -64,3 +64,15 @@ func TestPackageSelectionPersistence(t *testing.T) {
 		t.Fatalf("loadSavedSelection() should ignore packages absent from current list: %v", filtered)
 	}
 }
+
+func TestISOTypeSelectionIsMutuallyExclusive(t *testing.T) {
+	state := &AppState{}
+	state.setISOCloneSelection(true)
+	if !state.ISOClone || state.ISOSystem {
+		t.Fatalf("clone selection = clone:%v system:%v", state.ISOClone, state.ISOSystem)
+	}
+	state.setISOSystemSelection(true)
+	if state.ISOClone || !state.ISOSystem {
+		t.Fatalf("system selection = clone:%v system:%v", state.ISOClone, state.ISOSystem)
+	}
+}

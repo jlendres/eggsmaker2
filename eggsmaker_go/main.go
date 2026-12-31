@@ -13,7 +13,7 @@ import (
 	"fyne.io/fyne/v2/app"
 )
 
-const AppVersion = "2027.1.1"
+const AppVersion = "2027.1.2"
 
 type DistroFamily string
 
@@ -37,6 +37,23 @@ type AppState struct {
 	Log          *LogView
 	Appearance   appearanceSettings
 	themeRefresh []func()
+	ISOSkel      bool
+	ISOClone     bool
+	ISOSystem    bool
+}
+
+func (s *AppState) setISOCloneSelection(selected bool) {
+	s.ISOClone = selected
+	if selected {
+		s.ISOSystem = false
+	}
+}
+
+func (s *AppState) setISOSystemSelection(selected bool) {
+	s.ISOSystem = selected
+	if selected {
+		s.ISOClone = false
+	}
 }
 
 func main() {
