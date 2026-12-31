@@ -11,6 +11,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
+	"fyne.io/fyne/v2/widget"
 )
 
 const AppVersion = "2027.1.2"
@@ -40,6 +41,7 @@ type AppState struct {
 	ISOSkel      bool
 	ISOClone     bool
 	ISOSystem    bool
+	StatusLabel  *widget.Label
 }
 
 func (s *AppState) setISOCloneSelection(selected bool) {
@@ -139,6 +141,8 @@ func (s *AppState) initUserAndPaths() {
 }
 
 func (s *AppState) validateEnvironment() {
+	s.EggsPath = ""
+	s.EggsVersion = ""
 	eggsPath, pathErr := exec.LookPath("eggs")
 	if pathErr != nil {
 		s.EggsVersion = "no instalado"
@@ -161,4 +165,16 @@ func (s *AppState) logf(format string, args ...any) {
 	if s.Log != nil {
 		s.Log.Append(fmt.Sprintf(format, args...))
 	}
+}
+
+func (s *AppState) refreshVersionStatus() {
+	if s.StatusLabel == nil {
+		return
+	}
+	statusText := fmt.Sprintf(tr(s.Language, "Penguins Eggs: %s   |   Distribución: %s"), s.EggsVersion, s.DistroName)
+	if _, err := exec.LookPath("eggs"); err != nil {
+		statusText += tr(s.Language, "   |   ADVERTENCIA: eggs no está instalado")
+	}
+	s.StatusLabel.SetText(statusText)
+	s.StatusLabel.Refresh()
 }

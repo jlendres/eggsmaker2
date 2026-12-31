@@ -114,6 +114,7 @@ func (s *AppState) buildMainContent(myApp fyne.App) fyne.CanvasObject {
 	if _, err := exec.LookPath("eggs"); err != nil {
 		status.SetText(status.Text + tr(s.Language, "   |   ADVERTENCIA: eggs no está instalado"))
 	}
+	s.StatusLabel = status
 	console := widget.NewMultiLineEntry()
 	console.SetMinRowsVisible(12)
 	console.Wrapping = fyne.TextWrapOff
@@ -172,6 +173,33 @@ func (s *AppState) buildMainContent(myApp fyne.App) fyne.CanvasObject {
 		s.Log.cursorColumn = 0
 	})
 	btnExit := widget.NewButton(tr(s.Language, "Salir"), func() { s.Window.Close() })
+	btnEggsUpdate := widget.NewButton(tr(s.Language, "Instalar/Actualizar Penguins Eggs"), func() {
+		s.showConfirmNoDefault(
+			tr(s.Language, "Instalar/Actualizar Penguins Eggs"),
+			tr(s.Language, "Se descargará y ejecutará el instalador oficial de Penguins Eggs. ¿Continuar?"),
+			func(confirmed bool) {
+				if !confirmed {
+					return
+				}
+				go func() {
+					err := s.installOrUpdatePenguinsEggs(context.Background())
+					fyne.Do(func() {
+						if err != nil {
+							dialog.ShowError(err, s.Window)
+							return
+						}
+						s.validateEnvironment()
+						s.refreshVersionStatus()
+						dialog.ShowInformation(
+							tr(s.Language, "Instalar/Actualizar Penguins Eggs"),
+							tr(s.Language, "El proceso de instalación/actualización finalizó."),
+							s.Window,
+						)
+					})
+				}()
+			},
+		)
+	})
 
 	buttons := container.New(layout.NewGridLayout(2), btnISO, btnLive, btnPackages, btnConfig)
 	logHeader := container.NewBorder(
@@ -200,7 +228,7 @@ func (s *AppState) buildMainContent(myApp fyne.App) fyne.CanvasObject {
 	consoleView := container.NewStack(consoleFrame, container.NewPadded(consoleOverride))
 	content := container.NewBorder(
 		container.NewVBox(headerRow, status, widget.NewSeparator(), buttons, widget.NewSeparator(), progressText, isoInfo, progressBusy, progress, logHeader),
-		container.NewHBox(layout.NewSpacer(), btnExit), nil, nil,
+		container.NewHBox(btnEggsUpdate, layout.NewSpacer(), btnExit), nil, nil,
 		consoleView,
 	)
 	if oldLog == "" {

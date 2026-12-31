@@ -90,6 +90,23 @@ func TestEggsBuildArguments(t *testing.T) {
 	}
 }
 
+func TestFreshEggsCommand(t *testing.T) {
+	command := freshEggsCommand()
+	for _, want := range []string{
+		"releases/latest",
+		"curl -fL",
+		"--retry-all-errors",
+		"eggs-setup-",
+		"chmod +x",
+		"uname -m",
+		"\"$tmpdir/$asset\" -y",
+	} {
+		if !strings.Contains(command, want) {
+			t.Fatalf("freshEggsCommand() missing %q", want)
+		}
+	}
+}
+
 func TestResolveEggsCommandFallsBackToLegacyCommand(t *testing.T) {
 	dir := t.TempDir()
 	eggs := filepath.Join(dir, "eggs")

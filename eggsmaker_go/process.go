@@ -151,6 +151,38 @@ func (s *AppState) runInteractiveCommand(command, title string, elevate bool) er
 
 func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", "'\\''") + "'" }
 
+const freshEggsURL = "https://raw.githubusercontent.com/pieroproietti/penguins-eggs/main/fresh-eggs.sh"
+
+func freshEggsCommand() string {
+	return `tmpdir=$(mktemp -d /tmp/eggsmaker-fresh-eggs.XXXXXX) || exit 1
+trap 'rm -f "$tmpdir/fresh-eggs.sh"; rmdir "$tmpdir" 2>/dev/null || true' EXIT
+case "$(uname -m)" in
+  x86_64|amd64) arch=amd64 ;;
+  aarch64|arm64) arch=arm64 ;;
+  riscv64) arch=riscv64 ;;
+  loongarch64|loong64) arch=loong64 ;;
+  *) echo "Eggsmaker: arquitectura no soportada: $(uname -m)" >&2; exit 1 ;;
+esac
+latest_url=$(curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 \
+  -A "Eggsmaker-Go/2027.1.1" \
+  -o /dev/null -w '%{url_effective}' \
+  https://github.com/pieroproietti/penguins-eggs/releases/latest) || exit 1
+tag=${latest_url##*/}
+ver=${tag#v}
+[ -n "$ver" ] || exit 1
+asset="eggs-setup-$ver-$arch"
+url="https://github.com/pieroproietti/penguins-eggs/releases/download/$tag/$asset"
+echo "Descargando Penguins Eggs $tag ($arch)..."
+curl -fL --retry 5 --retry-all-errors --retry-delay 3 \
+  -A "Eggsmaker-Go/2027.1.1" "$url" -o "$tmpdir/$asset" || exit 1
+chmod +x "$tmpdir/$asset"
+"$tmpdir/$asset" -y`
+}
+
+func (s *AppState) installOrUpdatePenguinsEggs(ctx context.Context) error {
+	return s.runLogged(ctx, "Instalar/Actualizar Penguins Eggs", "/bin/bash", "-lc", freshEggsCommand())
+}
+
 // resolveEggsCommand selects the command supported by the installed Penguins Eggs.
 // It prefers the new command name and falls back to the legacy name.
 func resolveEggsCommand(ctx context.Context, eggsBin, preferred, legacy string) string {

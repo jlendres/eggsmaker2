@@ -1,8 +1,11 @@
 package main
 
 import (
+	"fyne.io/fyne/v2/test"
+	"fyne.io/fyne/v2/widget"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -74,5 +77,19 @@ func TestISOTypeSelectionIsMutuallyExclusive(t *testing.T) {
 	state.setISOSystemSelection(true)
 	if state.ISOClone || !state.ISOSystem {
 		t.Fatalf("system selection = clone:%v system:%v", state.ISOClone, state.ISOSystem)
+	}
+}
+
+func TestRefreshVersionStatusUpdatesVisibleText(t *testing.T) {
+	test.NewTempApp(t)
+	state := &AppState{
+		DistroName:  "Test Linux",
+		EggsVersion: "2027.1.1",
+		Language:    "es",
+		StatusLabel: widget.NewLabel("old"),
+	}
+	state.refreshVersionStatus()
+	if !strings.Contains(state.StatusLabel.Text, "2027.1.1") {
+		t.Fatalf("visible status was not refreshed: %q", state.StatusLabel.Text)
 	}
 }
