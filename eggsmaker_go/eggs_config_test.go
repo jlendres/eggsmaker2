@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json"
+	"reflect"
 	"testing"
 
 	"gopkg.in/yaml.v3"
@@ -46,5 +48,43 @@ func TestEggsConfigTranslations(t *testing.T) {
 		if got := tr("pt", "No"); got != "Não" {
 			t.Errorf("Portuguese No translation = %q", got)
 		}
+	}
+}
+
+func TestEggsModernSetArgs(t *testing.T) {
+	config := defaultEggsConfig()
+	config.Remaster.User = "live"
+	config.Remaster.Password = "secret"
+	config.Remaster.Compression.Algorithm = "zstd"
+	config.Remaster.Compression.Level = 5
+	config.Remaster.ISOPrefix = "my-live"
+	config.Remaster.Installer = "calamares"
+
+	got := eggsModernSetArgs(config)
+	want := []string{
+		"--set", "user=live",
+		"--set", "password=secret",
+		"--set", "compression=zstd",
+		"--set", "level=5",
+		"--set", "iso_prefix=my-live",
+		"--set", "installer=calamares",
+		"--set", "ram_mode=true",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("eggsModernSetArgs() = %#v, want %#v", got, want)
+	}
+}
+
+func TestEggsModernConfigJSON(t *testing.T) {
+	data := []byte(`{"user":"live","password":"secret","compression_algo":"xz","compression_level":7,"iso_prefix":"custom-prefix","installer":"krill","ram_mode":false}`)
+	var modern eggsModernConfigJSON
+	if err := json.Unmarshal(data, &modern); err != nil {
+		t.Fatal(err)
+	}
+	if modern.User != "live" || modern.Password != "secret" ||
+		modern.CompressionAlgo != "xz" || modern.CompressionLevel != 7 ||
+		modern.ISOPrefix != "custom-prefix" || modern.Installer != "krill" ||
+		modern.RamMode == nil || *modern.RamMode {
+		t.Fatalf("unexpected modern JSON data: %+v", modern)
 	}
 }

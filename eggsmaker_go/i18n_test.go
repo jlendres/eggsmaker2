@@ -11,6 +11,15 @@ func TestTranslationsAvailable(t *testing.T) {
 		{"en", "Abrir gestor de particiones", "Open partition manager"},
 		{"pt", "No hay gestor de particiones instalado.", "Não há gerenciador de partições instalado."},
 		{"it", "Gestor de particiones", "Gestore partizioni"},
+		{"en", "Aplicaciones desinstaladas", "Uninstalled applications"},
+		{"pt", "Aplicaciones desinstaladas", "Aplicativos desinstalados"},
+		{"it", "Aplicaciones desinstaladas", "Applicazioni disinstallate"},
+		{"en", "Recopilar AppImages", "Collect AppImages"},
+		{"pt", "Recopilar AppImages", "Coletar AppImages"},
+		{"it", "Recopilar AppImages", "Raccogli AppImage"},
+		{"en", "ISO clonada", "Cloned ISO"},
+		{"pt", "ISO clonada", "ISO clonada"},
+		{"it", "ISO clonada", "ISO clonata"},
 	}
 	for _, tc := range cases {
 		if got := tr(tc.lang, tc.source); got != tc.want {

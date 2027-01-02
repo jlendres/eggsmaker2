@@ -571,8 +571,8 @@ func removeOldFilesUnderFolder(root string, cutoff time.Time) (int64, error) {
 }
 
 func (s *AppState) showConfigCleaner() {
-	appSwitch := widget.NewCheck("Aplicaciones desinstaladas", nil)
-	filesSwitch := widget.NewCheck("Depurar archivos de carpetas del usuario", nil)
+	appSwitch := widget.NewCheck(tr(s.Language, "Aplicaciones desinstaladas"), nil)
+	filesSwitch := widget.NewCheck(tr(s.Language, "Depurar archivos de carpetas del usuario"), nil)
 	appSwitch.OnChanged = func(checked bool) {
 		if checked {
 			filesSwitch.SetChecked(false)
@@ -584,7 +584,7 @@ func (s *AppState) showConfigCleaner() {
 		}
 	}
 	menuContent := container.NewVBox(
-		widget.NewLabel("Elegí qué proceso ejecutar:"),
+		widget.NewLabel(tr(s.Language, "Elegí qué proceso ejecutar:")),
 		appSwitch,
 		filesSwitch,
 	)
@@ -602,7 +602,7 @@ func (s *AppState) showConfigCleaner() {
 			} else if filesSwitch.Checked {
 				s.showConfigCleanerMode("files")
 			} else {
-				dialog.ShowInformation("ConfigCleaner", "Seleccioná una opción antes de continuar.", s.Window)
+				dialog.ShowInformation("ConfigCleaner", tr(s.Language, "Seleccioná una opción antes de continuar."), s.Window)
 			}
 		},
 		s.Window,
@@ -618,7 +618,7 @@ func (s *AppState) showUserFolderPicker() {
 		return
 	}
 	if len(folders) == 0 {
-		dialog.ShowInformation("ConfigCleaner", "No hay carpetas visibles del usuario.", s.Window)
+		dialog.ShowInformation("ConfigCleaner", tr(s.Language, "No hay carpetas visibles del usuario."), s.Window)
 		return
 	}
 
@@ -647,7 +647,7 @@ func (s *AppState) showUserFolderPicker() {
 	})
 	content := container.NewBorder(
 		container.NewVBox(
-			widget.NewLabel("Elegí las carpetas que querés inspeccionar:"),
+			widget.NewLabel(tr(s.Language, "Elegí las carpetas que querés inspeccionar:")),
 			container.NewHBox(selectAll, selectNone),
 		),
 		nil, nil, nil,
@@ -669,7 +669,7 @@ func (s *AppState) showUserFolderPicker() {
 				}
 			}
 			if len(picked) == 0 {
-				dialog.ShowInformation("ConfigCleaner", "No hay carpetas seleccionadas.", s.Window)
+				dialog.ShowInformation("ConfigCleaner", tr(s.Language, "No hay carpetas seleccionadas."), s.Window)
 				return
 			}
 			s.showOldFilesInFolders(picked)
@@ -681,7 +681,7 @@ func (s *AppState) showUserFolderPicker() {
 }
 
 func (s *AppState) showOldFilesInFolders(folders []string) {
-	progressLabel := widget.NewLabel("Buscando archivos antiguos...")
+	progressLabel := widget.NewLabel(tr(s.Language, "Buscando archivos antiguos..."))
 	progressBar := widget.NewProgressBarInfinite()
 	progressBar.Start()
 	progressDialog := dialog.NewCustomWithoutButtons("ConfigCleaner", container.NewVBox(progressLabel, progressBar), s.Window)
@@ -711,7 +711,7 @@ func (s *AppState) showOldFilesInFolders(folders []string) {
 				return
 			}
 			if len(candidates) == 0 {
-				dialog.ShowInformation("ConfigCleaner", "No se encontraron archivos antiguos en las carpetas seleccionadas.", s.Window)
+				dialog.ShowInformation("ConfigCleaner", tr(s.Language, "No se encontraron archivos antiguos en las carpetas seleccionadas."), s.Window)
 				return
 			}
 			s.showOldFileCandidates(candidates, folders)
@@ -723,7 +723,7 @@ func (s *AppState) showOldFileCandidates(candidates []cleanCandidate, allowedRoo
 	selected := map[string]bool{}
 	checks := make([]*widget.Check, 0, len(candidates))
 	rows := make([]fyne.CanvasObject, 0, len(candidates))
-	recoverable := widget.NewLabel("Espacio recuperable: " + formatBytes(0))
+	recoverable := widget.NewLabel(tr(s.Language, "Espacio recuperable: ") + formatBytes(0))
 
 	updateRecoverable := func() {
 		var total int64
@@ -732,7 +732,7 @@ func (s *AppState) showOldFileCandidates(candidates []cleanCandidate, allowedRoo
 				total += candidate.Size
 			}
 		}
-		recoverable.SetText("Espacio recuperable: " + formatBytes(total))
+		recoverable.SetText(tr(s.Language, "Espacio recuperable: ") + formatBytes(total))
 	}
 	for _, candidate := range candidates {
 		candidate := candidate
@@ -762,7 +762,7 @@ func (s *AppState) showOldFileCandidates(candidates []cleanCandidate, allowedRoo
 	})
 	content := container.NewBorder(
 		container.NewVBox(
-			widget.NewLabel("Archivos antiguos de las carpetas seleccionadas:"),
+			widget.NewLabel(tr(s.Language, "Archivos antiguos de las carpetas seleccionadas:")),
 			container.NewHBox(selectAll, selectNone),
 			recoverable,
 		),
@@ -785,12 +785,12 @@ func (s *AppState) showOldFileCandidates(candidates []cleanCandidate, allowedRoo
 				}
 			}
 			if len(paths) == 0 {
-				dialog.ShowInformation("ConfigCleaner", "No hay archivos seleccionados.", s.Window)
+				dialog.ShowInformation("ConfigCleaner", tr(s.Language, "No hay archivos seleccionados."), s.Window)
 				return
 			}
 			s.showConfirmNoDefault(
 				"Confirmar limpieza",
-				fmt.Sprintf("Se eliminarán %d archivos antiguos. ¿Continuar?", len(paths)),
+				fmt.Sprintf(tr(s.Language, "Se eliminarán %d archivos antiguos. ¿Continuar?"), len(paths)),
 				func(confirmed bool) {
 					if !confirmed {
 						return

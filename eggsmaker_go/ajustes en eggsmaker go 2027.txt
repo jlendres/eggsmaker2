@@ -37,3 +37,10 @@ podria incorporarse dentro de las funciones de gestion de paquetes , apareciendo
 Mi isea seria que aparezca una ventana emergente con las opciones seleccionar todo, deseleccionar todo, un casillero para marcar lo que se quiere eliminar
 el boton de proceder, el boton de cancelar y como dije anteriormente espacio recuperado.
 acepto sugerencias.
+
+***************************************************
+corregir en "editar configuracion en penguins eggs"
+a partir de la version de penguins eggs 26.12.xx, la carga de valores ingresadas por el usuario no queda registrada , si lo hace para las versiones previas.
+estos datos deberian quedar almacenados en etc/penguins-eggs.d/custom.yaml
+ elementos que pueden ayudar : note cuando penguins-eggs esta recien instalado / actualizado el valor iso_prefix no esta presente.
+ al ejecutar sudo eggs config los valores cargados se cargan bien.

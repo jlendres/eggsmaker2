@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -38,6 +39,16 @@ type eggsConfigData struct {
 	} `yaml:"remaster"`
 }
 
+type eggsModernConfigJSON struct {
+	User             string `json:"user"`
+	Password         string `json:"password"`
+	CompressionAlgo  string `json:"compression_algo"`
+	CompressionLevel int    `json:"compression_level"`
+	ISOPrefix        string `json:"iso_prefix"`
+	Installer        string `json:"installer"`
+	RamMode          *bool  `json:"ram_mode"`
+}
+
 func defaultEggsConfig() eggsConfigData {
 	var config eggsConfigData
 	config.Remaster.User = "live"
@@ -55,11 +66,41 @@ func defaultEggsConfig() eggsConfigData {
 
 func loadEggsConfig() (eggsConfigData, string, error) {
 	config := defaultEggsConfig()
+	modernLoaded := false
+	eggsPath, eggsErr := exec.LookPath("eggs")
+	if eggsErr == nil {
+		if output, err := exec.Command(eggsPath, "config", "--json").Output(); err == nil {
+			var modern eggsModernConfigJSON
+			if err := json.Unmarshal(output, &modern); err == nil {
+				if modern.User != "" {
+					config.Remaster.User = modern.User
+				}
+				if modern.Password != "" {
+					config.Remaster.Password = modern.Password
+				}
+				if modern.CompressionAlgo != "" {
+					config.Remaster.Compression.Algorithm = modern.CompressionAlgo
+				}
+				if modern.CompressionLevel > 0 {
+					config.Remaster.Compression.Level = modern.CompressionLevel
+				}
+				config.Remaster.ISOPrefix = modern.ISOPrefix
+				if modern.Installer != "" {
+					config.Remaster.Installer = modern.Installer
+				}
+				if modern.RamMode != nil {
+					config.Remaster.RamMode = modern.RamMode
+				}
+				modernLoaded = true
+			}
+		}
+	}
+
 	data, err := os.ReadFile(eggsCustomConfigPath)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return eggsConfigData{}, "", fmt.Errorf("no se pudo leer %s: %w", eggsCustomConfigPath, err)
 	}
-	if err == nil {
+	if err == nil && !modernLoaded {
 		if err := yaml.Unmarshal(data, &config); err != nil {
 			return eggsConfigData{}, "", fmt.Errorf("configuración YAML inválida en %s: %w", eggsCustomConfigPath, err)
 		}
@@ -87,6 +128,66 @@ func (s *AppState) saveEggsConfigFile(path string, contents []byte) error {
 		return fmt.Errorf("%s: %w", path, err)
 	}
 	return nil
+}
+
+func (s *AppState) saveEggsConfigModern(config eggsConfigData) error {
+	eggsPath, err := exec.LookPath("eggs")
+	if err != nil {
+		return err
+	}
+	help, err := exec.Command(eggsPath, "config", "--help").CombinedOutput()
+	if err != nil && len(help) == 0 {
+		return fmt.Errorf("el comando config no está disponible")
+	}
+	if !strings.Contains(string(help), "-set") {
+		return fmt.Errorf("la versión instalada no admite config --set")
+	}
+
+	args := append([]string{"config"}, eggsModernSetArgs(config)...)
+	cmd := s.privilegedCommand(context.Background(), eggsPath, args...)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		detail := strings.TrimSpace(stderr.String())
+		if detail != "" {
+			return fmt.Errorf("eggs config --set falló: %w: %s", err, detail)
+		}
+		return fmt.Errorf("eggs config --set falló: %w", err)
+	}
+	return nil
+}
+
+func eggsModernSetArgs(config eggsConfigData) []string {
+	ramMode := true
+	if config.Remaster.RamMode != nil {
+		ramMode = *config.Remaster.RamMode
+	}
+	values := []string{
+		"user=" + config.Remaster.User,
+		"password=" + config.Remaster.Password,
+		"compression=" + config.Remaster.Compression.Algorithm,
+		"level=" + strconv.Itoa(config.Remaster.Compression.Level),
+		"iso_prefix=" + config.Remaster.ISOPrefix,
+		"installer=" + config.Remaster.Installer,
+		"ram_mode=" + strconv.FormatBool(ramMode),
+	}
+	args := []string{}
+	for _, value := range values {
+		args = append(args, "--set", value)
+	}
+	return args
+}
+
+func eggsConfigSupportsModernSet() bool {
+	eggsPath, err := exec.LookPath("eggs")
+	if err != nil {
+		return false
+	}
+	help, err := exec.Command(eggsPath, "config", "--help").CombinedOutput()
+	if err != nil && len(help) == 0 {
+		return false
+	}
+	return strings.Contains(string(help), "-set")
 }
 
 func (s *AppState) showEggsConfigDialog(onClose func()) {
@@ -187,7 +288,12 @@ func (s *AppState) showEggsConfigDialog(onClose func()) {
 		progress := dialog.NewProgressInfinite(tr(lang, "Guardando configuración"), tr(lang, "Guardando archivos de Penguins Eggs…"), s.Window)
 		progress.Show()
 		go func() {
-			err := s.saveEggsConfigFile(eggsCustomConfigPath, yamlData)
+			var err error
+			if eggsConfigSupportsModernSet() {
+				err = s.saveEggsConfigModern(config)
+			} else {
+				err = s.saveEggsConfigFile(eggsCustomConfigPath, yamlData)
+			}
 			if err == nil {
 				if saveErr := s.saveEggsConfigFile(eggsCustomExcludePath, excludeData); saveErr != nil {
 					err = fmt.Errorf("%s: %w", tr(lang, "Se guardó la configuración, pero falló la lista de exclusiones"), saveErr)

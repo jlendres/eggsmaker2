@@ -14,7 +14,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 )
 
-const AppVersion = "2027.1.2"
+const AppVersion = "2027.1.3"
 
 type DistroFamily string
 
